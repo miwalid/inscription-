@@ -6,6 +6,14 @@ export const configured=!!url&&!!key;
 export const supabase=createClient(url||'https://unconfigured.supabase.co',key||'unconfigured');
 const endpoint=()=>url+'/functions/v1/training-registration';
 const response=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json'}});
+export async function createOrganizerAccount(email:string,password:string){
+ const result=await fetch(url+'/functions/v1/organizer-signup',{
+  method:'POST',headers:{apikey:key,'Content-Type':'application/json'},
+  body:JSON.stringify({email,password}),credentials:'omit',
+ });
+ const data=await result.json();
+ if(!result.ok)throw {code:data.error,status:result.status};
+}
 export async function request(path:string,init?:RequestInit):Promise<Response>{
 try{if(!configured)throw Error('لم يتم ربط التطبيق بمشروع Supabase بعد.');
 if(path.startsWith('/api/register')){
