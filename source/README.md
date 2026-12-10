@@ -160,4 +160,4 @@ Validation : `node tests/reliability.mjs`, `node tests/badge-photos.mjs`, `node 
 
 L'écran de connexion crée un compte organisateur avec une adresse e-mail et un mot de passe, sans e-mail de confirmation. Le compte reçoit automatiquement accès à ses propres stages. L'adresse saisie sert d'identifiant et ne prouve pas l'identité de son titulaire. Les comptes créés par ce formulaire portent l'indicateur serveur `organizer_signup_email_unverified`.
 
-Appliquer `database/organizer_signup_rate_limit.sql` et `database/automatic_organizer_approval.sql`, puis déployer la fonction Edge publique `organizer-signup`. Le déclencheur attribue le rôle uniquement aux comptes marqués par cette fonction. Les règles de propriété et les liens d'invitation existants restent applicables.
+Appliquer `database/organizer_signup_rate_limit.sql`, `database/automatic_organizer_approval.sql` et `database/automatic_organizer_approval_auth_metadata.sql`, puis déployer la fonction Edge publique `organizer-signup`. Le déclencheur attribue le rôle uniquement aux comptes marqués par cette fonction. Les règles de propriété et les liens d'invitation existants restent applicables.

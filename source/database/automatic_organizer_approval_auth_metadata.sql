@@ -1,0 +1,34 @@
+begin;
+
+create or replace function training_private.enable_new_organizer()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'UPDATE' and old.raw_app_meta_data -> 'organizer_signup_email_unverified' = 'true'::jsonb then
+    return new;
+  end if;
+
+  insert into public.training_admins (user_id)
+  values (new.id)
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger enable_new_organizer on auth.users;
+create trigger enable_new_organizer
+after insert or update of raw_app_meta_data on auth.users
+for each row
+when (new.raw_app_meta_data -> 'organizer_signup_email_unverified' = 'true'::jsonb)
+execute function training_private.enable_new_organizer();
+
+insert into public.training_admins (user_id)
+select id
+from auth.users
+where raw_app_meta_data -> 'organizer_signup_email_unverified' = 'true'::jsonb
+on conflict (user_id) do nothing;
+
+commit;
