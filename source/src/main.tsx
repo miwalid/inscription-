@@ -41,7 +41,7 @@ async function submitAccount(event:React.FormEvent<HTMLFormElement>){
     if(signingUp){
       await createOrganizerAccount(email,password);
       setCreatingAccount(false);
-      setNotice('يمكنك الآن تسجيل الدخول. يلزم اعتماد الحساب قبل إدارة التربصات. إذا كان لديك حساب بهذا البريد، استعمل كلمة مرورك الحالية.');
+      setNotice('يمكنك تسجيل الدخول الآن. إذا كان لديك حساب بهذا البريد، استعمل كلمة مرورك الحالية.');
       return;
     }
 
@@ -71,7 +71,7 @@ return (
     <p className="muted">{state==='activation'?'تفعيل حساب المنظم وتعيين كلمة المرور':signingUp?'إنشاء حساب منظّم':'دخول المنظم'}</p>
     {!configured&&<div className="alert">لم يتم إعداد الاتصال بعد.</div>}
     {state==='denied'?<>
-      <p>يلزم اعتماد هذا الحساب من مسؤول المنصة قبل إدارة التربصات.</p>
+      <p>هذا الحساب غير مخوّل لإدارة التربصات.</p>
       <button className="secondary" onClick={()=>supabase.auth.signOut()}>تسجيل الخروج</button>
     </>:<form key={state==='activation'?'activation':signingUp?'signup':'login'} onSubmit={submitAccount}>
       {state!=='activation'&&<label>البريد الإلكتروني<input name="email" type="email" autoComplete="username" required dir="ltr"/></label>}
@@ -80,7 +80,6 @@ return (
         <p className="muted">اختر كلمة مرور من 12 حرفاً على الأقل.</p>
         <label>تأكيد كلمة المرور<input name="confirm" type="password" autoComplete="new-password" minLength={12} required dir="ltr"/></label>
       </>}
-      {signingUp&&<p className="muted">يلزم اعتماد الحساب من مسؤول المنصة قبل إدارة التربصات.</p>}
       <button className="primary full" disabled={busy||!configured}>{busy?'جارٍ المعالجة…':state==='activation'?'تفعيل الحساب وحفظ كلمة المرور':signingUp?'إنشاء الحساب':'دخول'}</button>
       {state==='login'&&<button type="button" className="secondary full" disabled={busy} onClick={()=>switchAccountForm(!signingUp)}>{signingUp?'العودة إلى تسجيل الدخول':'إنشاء حساب جديد'}</button>}
     </form>}

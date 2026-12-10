@@ -158,6 +158,6 @@ Validation : `node tests/reliability.mjs`, `node tests/badge-photos.mjs`, `node 
 
 ## Création d'un compte organisateur
 
-L'écran de connexion permet de créer un compte avec une adresse e-mail et un mot de passe, sans envoi d'e-mail. Le compte peut se connecter immédiatement mais l'accès aux stages exige toujours une entrée dans `training_admins`. Avant d'accorder cet accès, vérifier l'identité de la personne par un canal connu. Une adresse saisie dans le formulaire n'est pas une preuve : les comptes créés par ce formulaire portent l'indicateur serveur `organizer_signup_email_unverified`.
+L'écran de connexion crée un compte organisateur avec une adresse e-mail et un mot de passe, sans e-mail de confirmation. Le compte reçoit automatiquement accès à ses propres stages. L'adresse saisie sert d'identifiant et ne prouve pas l'identité de son titulaire. Les comptes créés par ce formulaire portent l'indicateur serveur `organizer_signup_email_unverified`.
 
-Appliquer `database/organizer_signup_rate_limit.sql` puis déployer la fonction Edge publique `organizer-signup`. La clé privilégiée est utilisée uniquement dans la fonction. La configuration Auth globale et les liens d'invitation existants continuent de fonctionner.
+Appliquer `database/organizer_signup_rate_limit.sql` et `database/automatic_organizer_approval.sql`, puis déployer la fonction Edge publique `organizer-signup`. Le déclencheur attribue le rôle uniquement aux comptes marqués par cette fonction. Les règles de propriété et les liens d'invitation existants restent applicables.
