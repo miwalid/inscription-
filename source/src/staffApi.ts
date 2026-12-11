@@ -13,10 +13,51 @@ export function staffBadgeEntry(person:StaffMember,stage:StaffStage):BadgeEntry{
 export async function loadStaff(){return loadAllRows<StaffMember>((from,to)=>supabase.from('training_staff').select('*',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false}).range(from,to))}
 export async function saveStaff(person:StaffMember){if(!person.first_name.trim()||!person.last_name.trim()||!person.workshop.trim()||!person.stage_id)throw Error('أكمل الاسم واللقب والورشة واختر التربص.');const {data,error}=await supabase.from('training_staff').upsert({id:person.id,stage_id:person.stage_id,first_name:person.first_name.trim(),last_name:person.last_name.trim(),workshop:person.workshop.trim(),group_index:person.group_index??null}).select('*').single();if(error)throw error;return data as StaffMember}
 export async function setStaffDeleted(person:StaffMember,deleted:boolean){let query=supabase.from('training_staff').update({deleted_at:deleted?new Date().toISOString():null}).eq('id',person.id);query=deleted?query.is('deleted_at',null):query.not('deleted_at','is',null);const {error}=await query.select('id').single();if(error)throw error}
-export async function uploadStaffPhoto(id:string,file:File){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024)throw Error('اختر صورة JPG أو PNG أو WEBP لا تتجاوز 5 MB.');const bitmap=await createImageBitmap(file).catch(()=>{throw Error('تعذر قراءة الصورة. اختر صورة صالحة.')});bitmap.close();
- const key=id+'/'+staffId();const {error:uploadError}=await supabase.storage.from('training-staff-photos').upload(key,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;
+const staffPhotoTypes=['image/jpeg','image/png','image/webp'];
+const staffPhotoLimit=5*1024*1024;
+
+async function prepareStaffPhoto(file:File):Promise<Blob>{
+ const invalid='اختر صورة JPG أو PNG أو WEBP صالحة.';
+ if(!file.size)throw Error(invalid);
+
+ let type=file.type;
+ if(!staffPhotoTypes.includes(type)){
+  const bytes=new Uint8Array(await file.slice(0,12).arrayBuffer());
+  if(bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff)type='image/jpeg';
+  else if([137,80,78,71,13,10,26,10].every((value,index)=>bytes[index]===value))type='image/png';
+  else if(String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP')type='image/webp';
+  else throw Error(invalid);
+ }
+
+ const photo=file.type===type?file:file.slice(0,file.size,type);
+ const bitmap=await createImageBitmap(photo).catch(()=>{throw Error('تعذر قراءة الصورة. اختر صورة صالحة.')});
+ try{
+  if(photo.size<=staffPhotoLimit)return photo;
+
+  const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+  canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const context=canvas.getContext('2d');
+  if(!context)throw Error('تعذر تصغير الصورة.');
+  context.fillStyle='#fff';
+  context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  const compressed=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',0.82));
+  if(!compressed?.size||compressed.size>staffPhotoLimit)throw Error('تعذر تصغير الصورة إلى أقل من 5 MB.');
+  return compressed;
+ }finally{
+  bitmap.close();
+ }
+}
+
+export async function uploadStaffPhoto(id:string,file:File){
+ const photo=await prepareStaffPhoto(file);
+ const key=id+'/'+staffId();
+ const {error:uploadError}=await supabase.storage.from('training-staff-photos').upload(key,photo,{contentType:photo.type,upsert:false});
+ if(uploadError)throw uploadError;
  let rejected=false;try{
- const {data,error}=await supabase.from('training_staff').update({photo_key:key,photo_type:file.type}).eq('id',id).is('deleted_at',null).select('*').single();if(error){rejected=!!error.code;throw error}return data as StaffMember;
+ const {data,error}=await supabase.from('training_staff').update({photo_key:key,photo_type:photo.type}).eq('id',id).is('deleted_at',null).select('*').single();if(error){rejected=!!error.code;throw error}return data as StaffMember;
  }catch(error){
  try{const {data}=await supabase.from('training_staff').select('*').eq('id',id).is('deleted_at',null).single();if(data?.photo_key===key)return data as StaffMember}catch{/* Resolve an ambiguous response conservatively via the DELETE policy. */}
  if(!rejected)throw Error('تعذر تأكيد حفظ الصورة بسبب الاتصال. أعد تحميل الملف للتحقق قبل إعادة المحاولة.');
